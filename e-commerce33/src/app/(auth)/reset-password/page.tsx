@@ -1,0 +1,9 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { backend } from "@/lib/backend-client";
+export default function ResetPasswordPage() { const router = useRouter(); const [error, setError] = useState(""); const [done, setDone] = useState(false); const [busy, setBusy] = useState(false);
+  async function submit(event: React.FormEvent<HTMLFormElement>) { event.preventDefault(); setBusy(true); setError(""); const form = new FormData(event.currentTarget); const password = String(form.get("password")); if (password !== String(form.get("rePassword"))) { setError("كلمتا المرور غير متطابقتين."); setBusy(false); return; } const email = sessionStorage.getItem("forma-reset-email"); if (!email) { setError("ابدأ طلب استعادة كلمة المرور من جديد."); setBusy(false); return; } try { await backend("v1/auth/resetPassword", { method: "PUT", body: JSON.stringify({ email, newPassword: password }) }); sessionStorage.removeItem("forma-reset-email"); sessionStorage.removeItem("forma-reset-code"); setDone(true); } catch (e) { setError(e instanceof Error ? e.message : "تعذر تغيير كلمة المرور"); } finally { setBusy(false); } }
+  return <main className="wrap section narrow"><p className="eyebrow">ACCOUNT RECOVERY</p><h1>Choose a new <em>password.</em></h1>{done ? <div className="notice">تم تغيير كلمة المرور. <Link href="/sign-in" onClick={() => router.push("/sign-in")}>سجّل الدخول الآن ↗</Link></div> : <form className="form" onSubmit={submit}><label>New password<input className="input" name="password" type="password" minLength={6} required autoComplete="new-password"/></label><label>Confirm new password<input className="input" name="rePassword" type="password" minLength={6} required autoComplete="new-password"/></label>{error && <p role="alert" className="form-error">{error}</p>}<button className="button" disabled={busy}>{busy ? "Saving…" : "Reset password"}</button></form>}</main>;
+}

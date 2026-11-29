@@ -1,0 +1,15 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { backend } from "@/lib/backend-client";
+import { formatPrice } from "@/lib/utils";
+type CartProduct = { _id: string; id?: string; title: string; imageCover?: string; price: number };
+type CartItem = { _id?: string; count: number; price?: number; product: CartProduct };
+type CartData = { _id?: string; totalCartPrice?: number; products?: CartItem[] };
+export default function CartView() { const [cart, setCart] = useState<CartData | null>(null); const [error, setError] = useState(""); const [loading, setLoading] = useState(true);
+  async function load() { setError(""); try { const result = await backend<{ data?: CartData }>("v1/cart"); setCart(result.data ?? null); } catch (e) { setError(e instanceof Error ? e.message : "تعذر تحميل السلة"); } }
+  useEffect(() => { void (async () => { await load(); setLoading(false); })(); }, []);
+  async function update(productId: string, count?: number) { setError(""); setLoading(true); try { if (count && count > 0) await backend(`v1/cart/${productId}`, { method: "PUT", body: JSON.stringify({ count }) }); else await backend(`v1/cart/${productId}`, { method: "DELETE" }); await load(); } catch (e) { setError(e instanceof Error ? e.message : "تعذر تحديث السلة"); } finally { setLoading(false); } }
+  const items = cart?.products ?? [];
+  return <main className="wrap section narrow"><p className="eyebrow">YOUR SELECTION</p><h1>Your <em>bag.</em></h1>{error && <p className="notice" role="alert">{error} {error.toLowerCase().includes("token") && <Link href="/sign-in">Sign in ↗</Link>}</p>}{loading ? <p className="notice">Loading your bag…</p> : items.length ? <><div className="cart-list">{items.map((item, index) => { const id = item.product?._id ?? item.product?.id ?? item._id ?? String(index); return <article className="cart-row" key={id}><div className="cart-thumb" style={item.product?.imageCover ? { backgroundImage: `url("${item.product.imageCover}")` } : undefined}/><div className="cart-info"><h2>{item.product?.title ?? "Product"}</h2><p>{formatPrice(item.price ?? item.product?.price ?? 0)}</p><div className="quantity"><button aria-label="Decrease quantity" onClick={() => void update(id, item.count - 1)}>−</button><span>{item.count}</span><button aria-label="Increase quantity" onClick={() => void update(id, item.count + 1)}>＋</button></div></div><div className="cart-price"><span>{formatPrice((item.price ?? item.product?.price ?? 0) * item.count)}</span><button className="remove" onClick={() => void update(id)}>Remove</button></div></article>; })}</div><div className="cart-summary"><span>Subtotal</span><strong>{formatPrice(cart?.totalCartPrice ?? items.reduce((sum, item) => sum + (item.price ?? item.product.price) * item.count, 0))}</strong><Link className="button" href="/checkout">Continue to checkout <span>→</span></Link><small>Shipping and taxes are calculated at checkout.</small></div></> : <div className="empty-state"><p>Your bag is waiting for something lovely.</p><Link className="button" href="/shop">Explore the collection ↗</Link></div>}</main>;
+}

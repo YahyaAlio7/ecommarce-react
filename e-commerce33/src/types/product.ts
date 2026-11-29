@@ -1,0 +1,21 @@
+export type ApiEntity = { _id: string; id?: string; name: string; slug: string; image?: string };
+export type Category = ApiEntity;
+export type Brand = ApiEntity;
+export type Product = {
+  _id: string;
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  price: number;
+  priceAfterDiscount?: number;
+  quantity: number;
+  imageCover: string;
+  images: string[];
+  ratingsAverage: number;
+  ratingsQuantity: number;
+  category: ApiEntity;
+  brand: ApiEntity;
+  subcategory: Array<{ _id: string; name: string; slug: string; category: string }>;
+};
+export type ApiList<T> = { results: number; metadata: { currentPage: number; numberOfPages: number; limit: number; nextPage?: number | null }; data: T[] };
